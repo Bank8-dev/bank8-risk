@@ -111,6 +111,22 @@ CREATE TABLE IF NOT EXISTS risk.stress_results (
     UNIQUE (scenario_id, snapshot_ref)
 );
 
+-- CAP-6: processed-event ledger. The worker is at-least-once and the
+-- exposure UPSERT is an increment, so re-delivery MUST be absorbed here or
+-- every redelivery inflates the measured position. Unique per
+-- (env, event key) makes the dedupe structural rather than a read-then-write
+-- check.
+CREATE TABLE IF NOT EXISTS risk.processed_events (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    env_id      UUID NOT NULL,
+    event_key   TEXT NOT NULL,
+    event_type  TEXT NOT NULL,
+    processed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (env_id, event_key)
+);
+CREATE INDEX IF NOT EXISTS idx_risk_processed_env
+    ON risk.processed_events (env_id, processed_at DESC);
+
 -- ── Env-scoped RLS (every table) ─────────────────────────────────────────
 ALTER TABLE risk.risk_limits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE risk.risk_limits FORCE ROW LEVEL SECURITY;
@@ -144,6 +160,13 @@ ALTER TABLE risk.liquidity_buffers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE risk.liquidity_buffers FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS liquidity_dml ON risk.liquidity_buffers;
 CREATE POLICY liquidity_dml ON risk.liquidity_buffers
+    USING (sentin8_context_initialized() AND env_id = sentin8_current_env_id())
+    WITH CHECK (sentin8_context_initialized() AND env_id = sentin8_current_env_id());
+
+ALTER TABLE risk.processed_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE risk.processed_events FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS processed_events_dml ON risk.processed_events;
+CREATE POLICY processed_events_dml ON risk.processed_events
     USING (sentin8_context_initialized() AND env_id = sentin8_current_env_id())
     WITH CHECK (sentin8_context_initialized() AND env_id = sentin8_current_env_id());
 

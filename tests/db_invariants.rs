@@ -14,15 +14,67 @@
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 
-async fn test_pool() -> Option<PgPool> {
-    let url = std::env::var("BANK8_RISK_DATABASE_URL")
+/// Whether a DB-backed suite may skip instead of failing when the database is
+/// absent.
+///
+/// A missing database must never be reported as a passing test - that is how
+/// several real schema defects stayed hidden. Skipping is therefore opt-in: set
+/// `BANK8_TEST_ALLOW_DB_SKIP=1` on a bare checkout and leave it unset in CI so a
+/// missing DSN fails loudly.
+fn allow_db_skip() -> bool {
+    matches!(
+        std::env::var("BANK8_TEST_ALLOW_DB_SKIP").as_deref(),
+        Ok("1") | Ok("true")
+    )
+}
+
+/// The database this suite requires, or a failure saying exactly what to
+/// provide. Never silently degrades to "no database".
+fn required_dsn() -> String {
+    let raw = std::env::var("BANK8_RISK_DATABASE_URL")
         .or_else(|_| std::env::var("DATABASE_URL"))
-        .unwrap_or_else(|_| "postgres://bank8_risk_service@localhost:5432/bank8".into());
-    match sqlx::PgPool::connect(&url).await {
-        Ok(p) => Some(p),
+        .unwrap_or_default();
+    if !raw.trim().is_empty() {
+        return raw;
+    }
+    if allow_db_skip() {
+        return String::new();
+    }
+    panic!(
+        "BANK8_RISK_DATABASE_URL is not set. This suite asserts schema invariants against a live \
+         database and cannot pass without one.\n\
+         \n\
+         Provide it - scripts/test-db.sh wires the workload certificate the \
+         database requires (pg_hba is hostssl/cert only), e.g.\n\
+         \n    make test-db\n\
+         \n\
+         or set BANK8_TEST_ALLOW_DB_SKIP=1 to skip these tests on a bare checkout."
+    );
+}
+
+async fn test_pool() -> Option<sqlx::PgPool> {
+    let url = required_dsn();
+    if url.is_empty() {
+        // Skipping was explicitly allowed on a bare checkout.
+        return None;
+    }
+    match sqlx::postgres::PgPoolOptions::new()
+        .max_connections(2)
+        .connect(&url)
+        .await
+    {
+        Ok(pool) => Some(pool),
         Err(e) => {
-            eprintln!("skipping DB-backed risk tests - no database: {e}");
-            None
+            if allow_db_skip() {
+                eprintln!(
+                    "note: database unreachable ({e}); skipping because \
+                     BANK8_TEST_ALLOW_DB_SKIP is set"
+                );
+                None
+            } else {
+                // A DSN was supplied but is unusable: a real failure, not a skip.
+                panic!("cannot connect to the test database: {e}");
+            }
         }
     }
 }

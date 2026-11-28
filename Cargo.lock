@@ -676,6 +676,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "bank8-policy-harness"
+version = "1.0.0"
+dependencies = [
+ "sentin8",
+ "uuid",
+]
+
+[[package]]
 name = "bank8-regulatory-contracts"
 version = "1.0.0"
 source = "git+https://github.com/Bank8-dev/bank8-sdk?tag=bank8-v1.0.0"
@@ -694,6 +702,7 @@ dependencies = [
  "anyhow",
  "axum",
  "bank8",
+ "bank8-policy-harness",
  "chrono",
  "dotenvy",
  "futures-util",
