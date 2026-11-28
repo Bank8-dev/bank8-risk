@@ -311,10 +311,7 @@ impl Measurement {
 /// outgoing amount). The dimension is the product type where the producer
 /// supplied one, otherwise the generic `posting`/`payment` bucket, so an
 /// untyped event still contributes to the total rather than vanishing.
-pub fn extract_measurement(
-    event_type: &str,
-    payload: &serde_json::Value,
-) -> Option<Measurement> {
+pub fn extract_measurement(event_type: &str, payload: &serde_json::Value) -> Option<Measurement> {
     let currency = payload["denomination"]
         .as_str()
         .or_else(|| payload["currency"].as_str())
@@ -393,8 +390,8 @@ mod tests {
     #[test]
     fn numeric_amounts_are_accepted() {
         let payload = serde_json::json!({ "amount": 12.5, "currency": "USD" });
-        let m = extract_measurement("bank8:ledger:posting:created", &payload)
-            .expect("numeric amount");
+        let m =
+            extract_measurement("bank8:ledger:posting:created", &payload).expect("numeric amount");
         assert_eq!(m.amount, dec("12.5"));
     }
 
@@ -476,13 +473,12 @@ pub(crate) async fn evaluate_limits(
     measurement: &Measurement,
     actual: Decimal,
 ) -> Result<Vec<Breach>, String> {
-    let limits = sqlx::query(
-        "SELECT id, limit_type, threshold, status FROM risk_limits WHERE env_id = $1",
-    )
-    .bind(env_id)
-    .fetch_all(&mut *conn)
-    .await
-    .map_err(|e| format!("load limits: {e}"))?;
+    let limits =
+        sqlx::query("SELECT id, limit_type, threshold, status FROM risk_limits WHERE env_id = $1")
+            .bind(env_id)
+            .fetch_all(&mut *conn)
+            .await
+            .map_err(|e| format!("load limits: {e}"))?;
 
     let mut breaches = Vec::new();
     for row in &limits {

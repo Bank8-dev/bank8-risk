@@ -103,8 +103,8 @@ fn the_currency_field_accepts_either_key_name() {
 fn an_untyped_event_still_lands_in_a_bucket() {
     // No product_type, no dimension: the event must still contribute to a
     // total rather than silently disappearing from exposure.
-    let posting = measure("bank8:ledger:posting", json!({ "amount": "10" }))
-        .expect("posting measurement");
+    let posting =
+        measure("bank8:ledger:posting", json!({ "amount": "10" })).expect("posting measurement");
     assert_eq!(posting.dimension, "posting");
 
     let payment = measure("bank8:payments:instruction", json!({ "amount": "10" }))
