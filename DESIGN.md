@@ -143,7 +143,7 @@ All tables env-scoped + RLS-enforced (`FORCE ROW LEVEL SECURITY`,
 | Audience | Routes | Auth gate | Events emitted |
 |---|---|---|---|
 | Public | `GET /v1/exposures`, `GET /v1/limits`, `GET /v1/limits/{id}`, `POST /v1/limits` (upsert - jurisdiction floors land here as registry data), `POST /v1/stress/scenarios` (declarative authoring), `POST /v1/stress/run` | `bank8:risk:{exposures,limits,stress}:{read,write}` via Shield | `bank8:risk:limit:{breached,upserted}`, `bank8:risk:stress:{scenario:upserted,completed}` |
-| Admin/RFW | `GET /v1/admin/ui/{page}`, `GET /v1/admin/overview` | `bank8:risk:admin` | - |
+| Admin/SDUI | `GET /v1/admin/ui/{page}`, `GET /v1/admin/overview` | `bank8:risk:admin` | - |
 
 Scenario authoring is declarative data (assumption JSONB, idempotent per
 (env, name)) - a Func-authored hook cannot be audited as a filing input

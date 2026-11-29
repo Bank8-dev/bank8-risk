@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Bank8:Risk
 // SPDX-License-Identifier: Apache-2.0
 
-//! Bank8:Risk Admin UI handlers - RFW (Remote Flutter Widget)
+//! Bank8:Risk Admin UI handlers - SDUI (Server-Driven UI)
 //! definitions for the risk dashboard and limits admin pages. Icons are
 //! Material Icons code points (hex strings), per principles §4.15.
 
@@ -12,25 +12,25 @@ use axum::{
     http::HeaderMap,
     Json,
 };
-use sentin8::rfw::page::*;
-use sentin8::rfw::response::AdminUiResponse;
-use sentin8::rfw::widget::*;
+use sentin8::sdui::page::*;
+use sentin8::sdui::response::AdminUiResponse;
+use sentin8::sdui::widget::*;
 use sqlx::Row;
 
 use crate::auth;
 use crate::handlers::{set_tenant_context, AppState};
 
-/// GET /v1/admin/ui/{page} - return the RFW definition for the requested
+/// GET /v1/admin/ui/{page} - return the SDUI definition for the requested
 /// admin page.
 #[utoipa::path(
     get,
     path = "/v1/admin/ui/{page}",
     params(
-        ("page" = String, Path, description = "RFW page name"),
+        ("page" = String, Path, description = "SDUI page name"),
         ("target_env_id" = String, Query, description = "Target env (RLS context)")
     ),
     responses(
-        (status = 200, description = "RFW page definition", body = sentin8::rfw::AdminUiResponse),
+        (status = 200, description = "SDUI page definition", body = sentin8::sdui::AdminUiResponse),
         (status = 403, description = "Caller lacks the admin scope"),
     ),
     security(("bank8:admin" = [])),
@@ -56,8 +56,8 @@ pub async fn get_admin_ui(
         "stress" => stress_page(),
         // ── Policy Studio (design §3.7) - shared page constructors; the
         // guard guarantees `Some` (§3.7 dispatch).
-        p if sentin8::rfw::policy_page("bank8:risk", p).is_some() => {
-            sentin8::rfw::policy_page("bank8:risk", p)
+        p if sentin8::sdui::policy_page("bank8:risk", p).is_some() => {
+            sentin8::sdui::policy_page("bank8:risk", p)
                 .expect("policy_page checked in guard")
                 .build()
         }
@@ -74,11 +74,11 @@ pub async fn get_admin_ui(
 
 fn overview_page() -> AdminUiPage {
     AdminPage::new("Risk Overview")
-        .widget(RemoteWidget::Card(WidgetCard {
+        .widget(SduiWidget::Card(WidgetCard {
             title: Some("Risk Dashboard".into()),
             subtitle: None,
             children: vec![
-                RemoteWidget::Text(WidgetText { text: "Measured exposures, capital, liquidity, and ECL stages updated incrementally from ledger and payment events - breaches emit the moment a limit is crossed.".into(), text_type: WidgetTextType::Body, align: TextAlign::Left, max_lines: None }),
+                SduiWidget::Text(WidgetText { text: "Measured exposures, capital, liquidity, and ECL stages updated incrementally from ledger and payment events - breaches emit the moment a limit is crossed.".into(), text_type: WidgetTextType::Body, align: TextAlign::Left, max_lines: None }),
             ],
             actions: vec![],
         }))
@@ -87,11 +87,11 @@ fn overview_page() -> AdminUiPage {
 
 fn limits_page() -> AdminUiPage {
     AdminPage::new("Limits")
-        .widget(RemoteWidget::Card(WidgetCard {
+        .widget(SduiWidget::Card(WidgetCard {
             title: Some("Configured Limits".into()),
             subtitle: None,
             children: vec![
-                RemoteWidget::Text(WidgetText { text: "Thresholds with live breach state; jurisdiction floors arrive as registry data, and a breach is emitted at most once per (limit, direction) transition.".into(), text_type: WidgetTextType::Body, align: TextAlign::Left, max_lines: None }),
+                SduiWidget::Text(WidgetText { text: "Thresholds with live breach state; jurisdiction floors arrive as registry data, and a breach is emitted at most once per (limit, direction) transition.".into(), text_type: WidgetTextType::Body, align: TextAlign::Left, max_lines: None }),
             ],
             actions: vec![],
         }))
@@ -100,11 +100,11 @@ fn limits_page() -> AdminUiPage {
 
 fn stress_page() -> AdminUiPage {
     AdminPage::new("Stress Scenarios")
-        .widget(RemoteWidget::Card(WidgetCard {
+        .widget(SduiWidget::Card(WidgetCard {
             title: Some("Scenario Runs".into()),
             subtitle: None,
             children: vec![
-                RemoteWidget::Text(WidgetText { text: "Declarative assumption sets run on demand as a full recompute of the measured dimensions - never touching the incremental hot path; idempotent per (scenario, snapshot).".into(), text_type: WidgetTextType::Body, align: TextAlign::Left, max_lines: None }),
+                SduiWidget::Text(WidgetText { text: "Declarative assumption sets run on demand as a full recompute of the measured dimensions - never touching the incremental hot path; idempotent per (scenario, snapshot).".into(), text_type: WidgetTextType::Body, align: TextAlign::Left, max_lines: None }),
             ],
             actions: vec![],
         }))
