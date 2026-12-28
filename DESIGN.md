@@ -226,7 +226,7 @@ filing inputs). Backpressure via Valkey consumer group ACK.
   (limit); stress-run idempotency per (scenario, snapshot);
   no-cross-schema-dependence (no risk view references
   ledger/payments).
-- **E2E** - UI-only through the BFF (E2E-REG-1). No live-regulator
+- **E2E** - UI-only through the BFF. No live-regulator
   stress certification.
 
 ## 10. Open Questions

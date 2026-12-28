@@ -693,7 +693,7 @@
           "meta"
         ],
         "summary": "`GET /v1/health` - service health payload.",
-        "description": "Carries the binary's build identity (`version`/`build`, BUILDID-1) so\ncaptain's monitor populates `make status`'s VERSION column for every\ninstance - the consuming BINARY's identity, never a shared crate's.",
+        "description": "Carries the binary's build identity (`version`/`build`) so\ncaptain's monitor populates `make status`'s VERSION column for every\ninstance - the consuming BINARY's identity, never a shared crate's.",
         "operationId": "health",
         "responses": {
           "200": {
@@ -847,7 +847,7 @@
     "schemas": {
       "AdminOverviewStats": {
         "type": "object",
-        "description": "GET /v1/admin/overview - the data endpoint behind the overview page:\nlimit/breach counts for the tenant env.\nOverview counters for the risk admin landing page (OAPEC-9 typed body).",
+        "description": "GET /v1/admin/overview - the data endpoint behind the overview page:\nlimit/breach counts for the tenant env.\nOverview counters for the risk admin landing page (typed body).",
         "required": [
           "limits_ok",
           "limits_breached",

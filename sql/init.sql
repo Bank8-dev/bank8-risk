@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS risk.stress_results (
     UNIQUE (scenario_id, snapshot_ref)
 );
 
--- CAP-6: processed-event ledger. The worker is at-least-once and the
+-- processed-event ledger. The worker is at-least-once and the
 -- exposure UPSERT is an increment, so re-delivery MUST be absorbed here or
 -- every redelivery inflates the measured position. Unique per
 -- (env, event key) makes the dedupe structural rather than a read-then-write
